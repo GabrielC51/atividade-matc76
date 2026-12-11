@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: mata76-postgres
+    environment:
+      POSTGRES_DB: mata76
+      POSTGRES_USER: mata76
+      POSTGRES_PASSWORD: mata76
+    ports:
+      - 5433:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

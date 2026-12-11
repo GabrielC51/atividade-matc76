@@ -1,8 +1,5 @@
 package br.ufba.matc76.atividade1.controller;
 
-import br.ufba.matc76.atividade1.model.Chamado;
-import br.ufba.matc76.atividade1.model.Prioridade;
-import br.ufba.matc76.atividade1.model.Status;
 import br.ufba.matc76.atividade1.dto.ChamadoRequestDTO;
 import br.ufba.matc76.atividade1.dto.ChamadoResponseDTO;
 import br.ufba.matc76.atividade1.service.ChamadoService;
