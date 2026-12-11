@@ -33,13 +33,13 @@ public class ChamadoController {
     }
 
     @GetMapping("/setor")
-    public ResponseEntity<List<ChamadoResponseDTO>> buscaPorSetor(@RequestParam String setor){
-        return ResponseEntity.ok(service.buscarPorSetor(setor));
+    public ResponseEntity<List<ChamadoResponseDTO>> buscaPorSetor(@RequestParam String nome){
+        return ResponseEntity.ok(service.buscarPorSetor(nome));
     }
 
     @GetMapping("/prioridade")
-    public ResponseEntity<List<ChamadoResponseDTO>> buscaPorPrioridade(@RequestParam String prioridade){
-        return ResponseEntity.ok(service.buscarPorPrioridade(prioridade));
+    public ResponseEntity<List<ChamadoResponseDTO>> buscaPorPrioridade(@RequestParam String nivel){
+        return ResponseEntity.ok(service.buscarPorPrioridade(nivel));
     }
 
     @GetMapping("/busca")

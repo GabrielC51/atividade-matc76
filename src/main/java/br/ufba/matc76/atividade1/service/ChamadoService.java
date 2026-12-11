@@ -3,6 +3,8 @@ package br.ufba.matc76.atividade1.service;
 import br.ufba.matc76.atividade1.dto.ChamadoRequestDTO;
 import br.ufba.matc76.atividade1.dto.ChamadoResponseDTO;
 import br.ufba.matc76.atividade1.model.Chamado;
+import br.ufba.matc76.atividade1.model.Prioridade;
+import br.ufba.matc76.atividade1.model.Status;
 import br.ufba.matc76.atividade1.repository.ChamadoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -57,7 +59,10 @@ public class ChamadoService {
     }
 
     public List<ChamadoResponseDTO> buscarPorPrioridade(String prioridade){
-        return repository.findByPrioridadeIgnoreCase(prioridade).stream().map(this::toDTO).collect(Collectors.toList());
+        Prioridade prioridadeEnum = Prioridade.valueOf(prioridade.toUpperCase());
+        return repository.findByPrioridade(prioridadeEnum).stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
     }
 
     public List<ChamadoResponseDTO> buscarPorTitulo(String texto){
@@ -65,13 +70,19 @@ public class ChamadoService {
     }
 
     public List<ChamadoResponseDTO> listarCriticos(){
-        return repository.findByPrioridadeIgnoreCaseAndStatusIgnoreCase().stream().map(this::toDTO).collect(Collectors.toList());
+        Prioridade  prioridadeEnum = Prioridade.valueOf("ALTA");
+        Status statusEnum = Status.valueOf("RESOLVIDO");
+
+        return repository.findByPrioridadeAndStatusNot(prioridadeEnum, statusEnum)
+                .stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
     }
 
     public Map<String, Long> gerarResumo(){
         List<Object[]> resultados = repository.contarChamadosPorStatus();
         return resultados.stream().collect(Collectors.toMap(
-                r -> (String) r[0],
+                r -> ((Status) r[0]).name(),
                 r -> (Long) r[1]
         ));
     }
@@ -87,7 +98,7 @@ public class ChamadoService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chamado não encontrado"));
 
         chamadoExistente.setTitulo(dto.titulo());
-        chamadoExistente.setTitulo(dto.solicitante());
+        chamadoExistente.setSolicitante(dto.solicitante());
         chamadoExistente.setPrioridade(dto.prioridade());
         chamadoExistente.setSetor(dto.setor());
         chamadoExistente.setStatus(dto.status());

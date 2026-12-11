@@ -16,6 +16,8 @@ public class Chamado{
     private Prioridade prioridade;
     private Status status;
 
+    public Chamado(){}
+
     public Chamado(String titulo, String solicitante, String setor, Prioridade prioridade, Status status) {
         this.titulo = titulo;
         this.solicitante = solicitante;
