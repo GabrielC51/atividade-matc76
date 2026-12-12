@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,12 +34,14 @@ public class ChamadoService {
     }
 
     private Chamado toEntity(ChamadoRequestDTO dto){
+        // Como no Trabalho 01: se o status não for informado, o chamado nasce ABERTO
+        Status status = dto.status() != null ? dto.status() : Status.ABERTO;
         return new Chamado(
                 dto.titulo(),
                 dto.solicitante(),
                 dto.setor(),
                 dto.prioridade(),
-                dto.status()
+                status
         );
     }
 
@@ -59,7 +63,15 @@ public class ChamadoService {
     }
 
     public List<ChamadoResponseDTO> buscarPorPrioridade(String prioridade){
-        Prioridade prioridadeEnum = Prioridade.valueOf(prioridade.toUpperCase());
+        Prioridade prioridadeEnum;
+        try {
+            prioridadeEnum = Prioridade.valueOf(prioridade.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Prioridade inválida. Use: BAIXA, MEDIA ou ALTA"
+            );
+        }
         return repository.findByPrioridade(prioridadeEnum).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
@@ -80,11 +92,21 @@ public class ChamadoService {
     }
 
     public Map<String, Long> gerarResumo(){
-        List<Object[]> resultados = repository.contarChamadosPorStatus();
-        return resultados.stream().collect(Collectors.toMap(
-                r -> ((Status) r[0]).name(),
-                r -> (Long) r[1]
-        ));
+        Map<Status, Long> contagem = new EnumMap<>(Status.class);
+        for (Object[] r : repository.contarChamadosPorStatus()) {
+            contagem.put((Status) r[0], (Long) r[1]);
+        }
+
+        long abertos = contagem.getOrDefault(Status.ABERTO, 0L);
+        long emAndamento = contagem.getOrDefault(Status.EM_ANDAMENTO, 0L);
+        long resolvidos = contagem.getOrDefault(Status.RESOLVIDO, 0L);
+
+        Map<String, Long> resumo = new LinkedHashMap<>();
+        resumo.put("abertos", abertos);
+        resumo.put("emAndamento", emAndamento);
+        resumo.put("resolvidos", resolvidos);
+        resumo.put("total", abertos + emAndamento + resolvidos);
+        return resumo;
     }
 
     public ChamadoResponseDTO criar(ChamadoRequestDTO dto){
@@ -101,7 +123,9 @@ public class ChamadoService {
         chamadoExistente.setSolicitante(dto.solicitante());
         chamadoExistente.setPrioridade(dto.prioridade());
         chamadoExistente.setSetor(dto.setor());
-        chamadoExistente.setStatus(dto.status());
+        if (dto.status() != null) {
+            chamadoExistente.setStatus(dto.status());
+        }
 
         return  toDTO(repository.save(chamadoExistente));
     }
