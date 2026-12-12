@@ -13,7 +13,10 @@ public class Chamado{
     private String titulo;
     private String solicitante;
     private String setor;
+    @Enumerated(EnumType.STRING)
     private Prioridade prioridade;
+
+    @Enumerated(EnumType.STRING)
     private Status status;
 
     public Chamado(){}
