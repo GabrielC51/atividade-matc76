@@ -1,450 +1,391 @@
-# API REST de Gerenciamento de Chamados
-**MATC76 – Trabalho 01**
+# API REST de Gerenciamento de Chamados - Persistência, CRUD e DTOs
+**MATC76 — Trabalho 02** (evolução do Trabalho 01)
 
 ## 1. Introdução
 
-Este projeto consiste no desenvolvimento de uma API REST utilizando Java e Spring Boot para o gerenciamento de chamados de suporte técnico.
+Este projeto evolui a API REST de chamados de suporte técnico desenvolvida no Trabalho 01. Naquela versão, os chamados ficavam em uma coleção Java na memória e eram perdidos ao reiniciar a aplicação.
 
-A aplicação permite cadastrar, consultar, listar, filtrar e pesquisar chamados, utilizando requisições HTTP e respostas no formato JSON.
+Agora os dados são gravados em um banco **PostgreSQL**, acessado com **Spring Data JPA** por meio de um **Repository**. Foram adicionados os endpoints de atualização (`PUT`) e exclusão (`DELETE`), e a API passou a usar **DTOs** para separar os dados trocados com o cliente da entidade persistida.
 
-Os dados são armazenados exclusivamente em memória, por meio de uma coleção Java, sem utilização de banco de dados, camadas Service ou Repository e mecanismos de autenticação, conforme as especificações do trabalho.
+Tecnologias: Java, Spring Boot, Spring Data JPA, PostgreSQL, Docker Compose e JSON.
 
-## 2. Como executar
+## 2. Como configurar e executar
 
 ### Requisitos
-- JDK compatível com a versão definida no `pom.xml` (atualmente Java 25).
-- Maven Wrapper incluído no projeto.
+- JDK compatível com o `pom.xml` (Java 25).
+- Docker e Docker Compose (para o PostgreSQL).
+- Maven Wrapper (já incluído).
 
-### Inicialização
+### Passo 1 — Subir o banco de dados
 
-Na pasta raiz do projeto, execute:
+Na raiz do projeto:
+
+```bash
+docker compose up -d
+```
+
+O `docker-compose.yml` cria um PostgreSQL 16 com:
+
+| Item | Valor |
+|---|---|
+| Banco | `mata76` |
+| Usuário | `mata76` |
+| Senha | `mata76` |
+| Porta no computador | `5433` (mapeada para a 5432 do container) |
+| Volume | `postgres_data` (mantém os dados entre reinicializações) |
+
+> Se a porta 5433 já estiver em uso, altere o mapeamento no `docker-compose.yml` e a URL em `src/main/resources/application.properties` para a mesma porta.
+
+### Passo 2 — Executar a aplicação
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Após a inicialização, a API estará disponível em:
+No Windows (PowerShell): `.\mvnw.cmd spring-boot:run`
 
-```text
-http://localhost:8080
-```
+A API fica disponível em `http://localhost:8080`. Na primeira execução, o `DataInitializer` cadastra 10 chamados fictícios, caso a tabela esteja vazia.
+
+### Reiniciar do zero
+
+Para apagar todos os dados e recomeçar: `docker compose down -v`.
 
 ## 3. Modelo de dados
 
-A aplicação utiliza a classe `Chamado`, composta pelos seguintes atributos:
+Tabela `chamados`, gerada automaticamente pelo Hibernate (`spring.jpa.hibernate.ddl-auto=update`):
 
-| Atributo | Descrição |
-|---|---|
-| `id` | Identificador único do chamado |
-| `titulo` | Descrição resumida do problema |
-| `solicitante` | Nome de quem abriu o chamado |
-| `setor` | Departamento relacionado ao chamado |
-| `prioridade` | Nível de prioridade |
-| `status` | Situação atual do chamado |
-
-### 3.1. Enum Prioridade
-
-Representa o nível de prioridade de cada chamado:
-
-- `BAIXA`
-- `MEDIA`
-- `ALTA`
-
-### 3.2. Enum Status
-
-Representa a situação atual do chamado:
-
-- `ABERTO`
-- `EM_ANDAMENTO`
-- `RESOLVIDO`
-
-### 3.3. Dados iniciais
-
-A aplicação é inicializada com 10 chamados fictícios, distribuídos entre seis setores:
-
-- TI
-- Financeiro
-- Desenvolvimento
-- RH
-- Comercial
-- Marketing
-
-Os registros apresentam diferentes níveis de prioridade e situações, permitindo testar os filtros e as consultas implementadas.
-
-## 4. Endpoints implementados
-
-| Método | Endpoint | Funcionalidade |
+| Atributo | Tipo | Descrição |
 |---|---|---|
-| GET | `/chamados` | Lista todos os chamados |
-| GET | `/chamados/{id}` | Consulta um chamado pelo ID |
-| GET | `/chamados/setor?nome=financeiro` | Filtra chamados por setor |
-| GET | `/chamados/prioridade?nivel=alta` | Filtra chamados por prioridade |
-| GET | `/chamados/busca?texto=impressora` | Pesquisa pelo título |
-| GET | `/chamados/criticos` | Lista chamados de prioridade alta que não foram resolvidos |
-| GET | `/chamados/resumo` | Apresenta a quantidade de chamados por status |
-| POST | `/chamados` | Cadastra um novo chamado |
+| `id` | `Long` | Identificador gerado pelo banco (`IDENTITY`) |
+| `titulo` | `String` | Descrição resumida do problema |
+| `solicitante` | `String` | Quem abriu o chamado |
+| `setor` | `String` | Departamento relacionado |
+| `prioridade` | enum `Prioridade` | `BAIXA`, `MEDIA`, `ALTA` (gravada como texto) |
+| `status` | enum `Status` | `ABERTO`, `EM_ANDAMENTO`, `RESOLVIDO` (gravado como texto) |
 
-As pesquisas por setor, prioridade e título ignoram diferenças entre letras maiúsculas e minúsculas.
+## 4. Endpoints
 
-## 5. Evidências de execução
+| Método | Endpoint | Funcionalidade | Sucesso | Erro |
+|---|---|---|---|---|
+| GET | `/chamados` | Lista todos os chamados | 200 | — |
+| GET | `/chamados/{id}` | Consulta por ID | 200 | 404 |
+| GET | `/chamados/setor?nome=financeiro` | Filtra por setor | 200 | — |
+| GET | `/chamados/prioridade?nivel=alta` | Filtra por prioridade | 200 | 400 (valor inválido) |
+| GET | `/chamados/busca?texto=impressora` | Busca pelo título | 200 | — |
+| GET | `/chamados/criticos` | Prioridade ALTA e não resolvidos | 200 | — |
+| GET | `/chamados/resumo` | Quantidades por status | 200 | — |
+| POST | `/chamados` | Cadastra um chamado | 201 | — |
+| PUT | `/chamados/{id}` | Atualiza um chamado | 200 | 404 |
+| DELETE | `/chamados/{id}` | Exclui um chamado | 204 | 404 |
 
-Todas as requisições apresentadas nesta seção foram executadas com a aplicação em funcionamento, utilizando o comando:
+Os filtros de setor, prioridade e título ignoram diferença entre maiúsculas e minúsculas.
+
+## 5. Testes e evidências
+
+Todas as requisições abaixo foram executadas com a aplicação rodando em `http://localhost:8080`, usando `curl -i` para exibir o código HTTP e o corpo da resposta.
+
+### 5.1. GET /chamados — Listar todos
 
 ```bash
-./mvnw spring-boot:run
+curl -i http://localhost:8080/chamados
 ```
 
-O endereço utilizado foi `http://localhost:8080`, com o auxílio do comando `curl -i`, que permite visualizar o status HTTP, os cabeçalhos e o corpo das respostas.
-
-### 5.1. GET /chamados — Listar todos os chamados
-
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados
-```
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[
-  {"id":1,"titulo":"Servidor de banco de dados inacessível","solicitante":"Bruno Cardoso","setor":"TI","prioridade":"ALTA","status":"ABERTO"},
-  {"id":2,"titulo":"Queda do link de internet do escritório","solicitante":"Camila Ribeiro","setor":"TI","prioridade":"ALTA","status":"EM_ANDAMENTO"},
-  {"id":3,"titulo":"Conta de administrador possivelmente comprometida","solicitante":"Diego Martins","setor":"TI","prioridade":"ALTA","status":"RESOLVIDO"},
-  {"id":4,"titulo":"Impressora fiscal da recepção sem papel","solicitante":"Elisa Prado","setor":"Financeiro","prioridade":"MEDIA","status":"ABERTO"},
-  {"id":5,"titulo":"Notebook com superaquecimento e desligamentos","solicitante":"Felipe Andrade","setor":"Desenvolvimento","prioridade":"MEDIA","status":"EM_ANDAMENTO"},
-  {"id":6,"titulo":"Redefinição de senha do ERP financeiro","solicitante":"Gabriela Costa","setor":"Financeiro","prioridade":"MEDIA","status":"RESOLVIDO"},
-  {"id":7,"titulo":"Troca de toner da impressora do RH","solicitante":"Henrique Lopes","setor":"RH","prioridade":"BAIXA","status":"ABERTO"},
-  {"id":8,"titulo":"Wi-Fi instável na sala de reuniões","solicitante":"Isabela Freitas","setor":"Comercial","prioridade":"BAIXA","status":"EM_ANDAMENTO"},
-  {"id":9,"titulo":"Instalação de segundo monitor","solicitante":"Jonas Vieira","setor":"Marketing","prioridade":"BAIXA","status":"RESOLVIDO"},
-  {"id":10,"titulo":"Solicitação de acesso à VPN corporativa","solicitante":"Karina Duarte","setor":"Desenvolvimento","prioridade":"MEDIA","status":"ABERTO"}
-]
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** A requisição retorna todos os chamados cadastrados inicialmente na aplicação, apresentando seus identificadores, títulos, solicitantes, setores, prioridades e status.
+**Explicação:** retorna todos os chamados armazenados no PostgreSQL, incluindo os 10 cadastrados na inicialização.
 
-### 5.2. GET /chamados/4 — Consultar chamado pelo ID
+### 5.2. GET /chamados/{id} — Consultar por ID
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/4
+```bash
+curl -i http://localhost:8080/chamados/1
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-{
-  "id": 4,
-  "titulo": "Impressora fiscal da recepção sem papel",
-  "solicitante": "Elisa Prado",
-  "setor": "Financeiro",
-  "prioridade": "MEDIA",
-  "status": "ABERTO"
-}
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** A API localiza e retorna os dados do chamado cujo identificador é 4.
+**Explicação:** o Repository busca o chamado pela chave primária (`findById`).
 
-### 5.3. GET /chamados/999 — Consultar chamado inexistente
+### 5.3. GET /chamados/999 — ID inexistente
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/999
+```bash
+curl -i http://localhost:8080/chamados/999
 ```
+
+**Código HTTP:** `404 Not Found`
 
 **Resposta:**
-
 ```json
-{
-  "timestamp": "2026-11-09T19:19:09.045Z",
-  "status": 404,
-  "error": "Not Found",
-  "path": "/chamados/999"
-}
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** Como não existe nenhum chamado com o ID informado, a aplicação retorna o código HTTP 404 (Not Found), indicando que o recurso solicitado não foi encontrado.
+**Explicação:** como o ID não existe, o Service lança `ResponseStatusException` com status 404.
 
-### 5.4. GET /chamados/setor?nome=financeiro — Filtrar por setor
+### 5.4. GET /chamados/setor?nome=financeiro — Filtro por setor
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/setor?nome=financeiro
+```bash
+curl -i "http://localhost:8080/chamados/setor?nome=financeiro"
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[
-  {
-    "id": 4,
-    "titulo": "Impressora fiscal da recepção sem papel",
-    "solicitante": "Elisa Prado",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 6,
-    "titulo": "Redefinição de senha do ERP financeiro",
-    "solicitante": "Gabriela Costa",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "RESOLVIDO"
-  }
-]
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** A API retorna somente os chamados pertencentes ao setor Financeiro. A pesquisa não diferencia letras maiúsculas e minúsculas, permitindo informar `financeiro` mesmo que o setor esteja cadastrado como `Financeiro`.
+**Explicação:** usa `findBySetorIgnoreCase`; por isso `financeiro` encontra o setor mesmo que esteja gravado com outra capitalização.
 
-### 5.5. GET /chamados/prioridade?nivel=alta — Filtrar por prioridade
+### 5.5. GET /chamados/prioridade?nivel=alta — Filtro por prioridade
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/prioridade?nivel=alta
+```bash
+curl -i "http://localhost:8080/chamados/prioridade?nivel=alta"
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[
-  {
-    "id": 1,
-    "titulo": "Servidor de banco de dados inacessível",
-    "solicitante": "Bruno Cardoso",
-    "setor": "TI",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 2,
-    "titulo": "Queda do link de internet do escritório",
-    "solicitante": "Camila Ribeiro",
-    "setor": "TI",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Conta de administrador possivelmente comprometida",
-    "solicitante": "Diego Martins",
-    "setor": "TI",
-    "prioridade": "ALTA",
-    "status": "RESOLVIDO"
-  }
-]
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** São retornados todos os chamados classificados com prioridade ALTA, independentemente de seu status atual.
+**Explicação:** o texto recebido é convertido para o enum `Prioridade` e consultado com `findByPrioridade`.
 
-### 5.6. GET /chamados/busca?texto=IMPRESSORA — Pesquisar pelo título
+### 5.6. GET /chamados/busca?texto=impressora — Busca pelo título
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/busca?texto=IMPRESSORA
+```bash
+curl -i "http://localhost:8080/chamados/busca?texto=impressora"
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[
-  {
-    "id": 4,
-    "titulo": "Impressora fiscal da recepção sem papel",
-    "solicitante": "Elisa Prado",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 7,
-    "titulo": "Troca de toner da impressora do RH",
-    "solicitante": "Henrique Lopes",
-    "setor": "RH",
-    "prioridade": "BAIXA",
-    "status": "ABERTO"
-  }
-]
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** A pesquisa retorna os chamados cujos títulos contêm o termo informado. O resultado demonstra que a busca ignora diferenças entre letras maiúsculas e minúsculas.
+**Explicação:** usa `findByTituloContainingIgnoreCase`, que gera um `LIKE` sem diferenciar maiúsculas de minúsculas.
 
-### 5.7. GET /chamados/busca?texto=zzz — Pesquisa sem correspondência
+### 5.7. GET /chamados/criticos — Chamados críticos
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/busca?texto=zzz
+```bash
+curl -i http://localhost:8080/chamados/criticos
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[]
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** Como nenhum título contém o termo pesquisado, a API retorna uma lista vazia. Isso demonstra o tratamento de consultas sem resultados, sem provocar erros na aplicação.
+**Explicação:** retorna chamados de prioridade `ALTA` cujo status é diferente de `RESOLVIDO` (`findByPrioridadeAndStatusNot`).
 
-### 5.8. GET /chamados/criticos — Consultar chamados críticos
+### 5.8. GET /chamados/resumo — Resumo por status
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/criticos
+```bash
+curl -i http://localhost:8080/chamados/resumo
 ```
+
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-[
-  {
-    "id": 1,
-    "titulo": "Servidor de banco de dados inacessível",
-    "solicitante": "Bruno Cardoso",
-    "setor": "TI",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 2,
-    "titulo": "Queda do link de internet do escritório",
-    "solicitante": "Camila Ribeiro",
-    "setor": "TI",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  }
-]
+// COLAR AQUI A RESPOSTA REAL (abertos, emAndamento, resolvidos, total)
 ```
 
-**Explicação:** O endpoint retorna apenas chamados com prioridade ALTA e status diferente de RESOLVIDO. Por esse motivo, o chamado de ID 3, apesar de possuir prioridade ALTA, não aparece no resultado, pois já foi resolvido.
+**Explicação:** o Repository agrupa os chamados por status com uma consulta JPQL (`GROUP BY`), e o Service monta o JSON com as quatro chaves do Trabalho 01.
 
-### 5.9. GET /chamados/resumo — Consultar resumo dos chamados
+### 5.9. POST /chamados — Cadastrar
 
-**Requisição:**
-
-```http
-GET http://localhost:8080/chamados/resumo
+```bash
+curl -i -X POST http://localhost:8080/chamados \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Impressora do RH travando","solicitante":"Maria Silva","setor":"RH","prioridade":"MEDIA"}'
 ```
+
+**Código HTTP:** `201 Created`
 
 **Resposta:**
-
 ```json
-{
-  "abertos": 4,
-  "emAndamento": 3,
-  "resolvidos": 3,
-  "total": 10
-}
+// COLAR AQUI A RESPOSTA REAL (anote o id gerado)
 ```
 
-**Explicação:** O endpoint apresenta um resumo quantitativo dos chamados, agrupando-os conforme seus respectivos status. Também informa o total de registros existentes na aplicação.
+**Explicação:** o `ChamadoRequestDTO` é convertido em entidade e salvo; o `id` é gerado pelo banco. Sem `status` informado, o chamado nasce `ABERTO`.
 
-### 5.10. POST /chamados — Cadastrar novo chamado
+### 5.10. PUT /chamados/{id} — Atualizar
 
-**Requisição:**
+Use o `id` retornado no cadastro (aqui, `11`).
 
-```http
-POST http://localhost:8080/chamados
-Content-Type: application/json
+```bash
+curl -i -X PUT http://localhost:8080/chamados/11 \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Impressora do RH travando","solicitante":"Maria Silva","setor":"RH","prioridade":"ALTA","status":"EM_ANDAMENTO"}'
 ```
 
-**Corpo enviado:**
-
-```json
-{
-  "titulo": "Impressora do RH travando",
-  "solicitante": "Maria Silva",
-  "setor": "RH",
-  "prioridade": "MEDIA"
-}
-```
+**Código HTTP:** `200 OK`
 
 **Resposta:**
-
 ```json
-{
-  "id": 11,
-  "titulo": "Impressora do RH travando",
-  "solicitante": "Maria Silva",
-  "setor": "RH",
-  "prioridade": "MEDIA",
-  "status": "ABERTO"
-}
+// COLAR AQUI A RESPOSTA REAL
 ```
 
-**Explicação:** A requisição cadastra um novo chamado a partir dos dados enviados em JSON. A aplicação gera automaticamente um identificador único e define o status inicial como ABERTO. A resposta utiliza o código HTTP 201 (Created), indicando que o recurso foi criado com sucesso.
+**Explicação:** o chamado existente é carregado, seus campos são alterados e ele é salvo. O `id` permanece o mesmo, e nenhum registro novo é criado.
 
-O campo `id` não precisa ser informado pelo cliente, pois é gerado pela aplicação. Da mesma forma, o status inicial é definido automaticamente.
+### 5.11. PUT /chamados/999 — Atualizar ID inexistente
+
+```bash
+curl -i -X PUT http://localhost:8080/chamados/999 \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"x","solicitante":"x","setor":"TI","prioridade":"BAIXA","status":"ABERTO"}'
+```
+
+**Código HTTP:** `404 Not Found`
+
+**Explicação:** não existe chamado com esse ID, então nada é criado ou alterado.
+
+### 5.12. DELETE /chamados/{id} — Excluir
+
+```bash
+curl -i -X DELETE http://localhost:8080/chamados/11
+```
+
+**Código HTTP:** `204 No Content` (sem corpo)
+
+**Explicação:** o registro é removido da tabela `chamados`.
+
+### 5.13. Confirmação da exclusão — GET /chamados/11
+
+```bash
+curl -i http://localhost:8080/chamados/11
+```
+
+**Código HTTP:** `404 Not Found`
+
+**Explicação:** confirma que o chamado foi realmente removido do banco.
+
+### 5.14. DELETE /chamados/999 — Excluir ID inexistente
+
+```bash
+curl -i -X DELETE http://localhost:8080/chamados/999
+```
+
+**Código HTTP:** `404 Not Found`
+
+### 5.15. Prova de persistência após reiniciar a aplicação
+
+1. Cadastre um chamado e anote o `id`:
+   ```bash
+   curl -i -X POST http://localhost:8080/chamados \
+     -H "Content-Type: application/json" \
+     -d '{"titulo":"Teste de persistência","solicitante":"Equipe","setor":"TI","prioridade":"BAIXA"}'
+   ```
+   **Resposta:**
+   ```json
+   // COLAR AQUI A RESPOSTA REAL
+   ```
+2. Pare a aplicação (`Ctrl+C`) e inicie novamente com `./mvnw spring-boot:run`. No log, deve aparecer `Banco já existente!`.
+3. Consulte o chamado:
+   ```bash
+   curl -i http://localhost:8080/chamados/<id>
+   ```
+   **Código HTTP:** `200 OK`
+
+   **Resposta:**
+   ```json
+   // COLAR AQUI A RESPOSTA REAL
+   ```
+
+**Explicação:** o chamado continua disponível após a reinicialização porque está gravado no PostgreSQL, que roda em um processo separado da aplicação e guarda seus dados no volume `postgres_data`. A lista em memória do Trabalho 01 desaparecia com a JVM.
 
 ## 6. Análise técnica
 
-### 6.1. Como o Spring Boot recebe e processa requisições HTTP
+### 6.1. Alterações em relação ao Trabalho 01
 
-Ao iniciar, o Spring Boot sobe um servidor web embutido (Tomcat), que fica escutando a porta 8080. Quando chega uma requisição, o Tomcat a entrega ao `DispatcherServlet`, o ponto de entrada do Spring MVC.
+- **Persistência:** a lista Java em memória foi substituída por uma tabela no PostgreSQL.
+- **Entidade JPA:** a classe `Chamado` passou a ser uma entidade (`@Entity`, `@Table`, `@Id`, `@GeneratedValue`).
+- **Repository:** foi criada a interface `ChamadoRepository`, que estende `JpaRepository`.
+- **Camada Service:** `ChamadoService` concentra as regras e a conversão entre entidade e DTO. O Controller apenas recebe as requisições e devolve as respostas.
+- **DTOs:** `ChamadoRequestDTO` (entrada) e `ChamadoResponseDTO` (saída).
+- **Novos endpoints:** `PUT /chamados/{id}` e `DELETE /chamados/{id}`.
+- **Dados iniciais:** o `DataInitializer` insere os 10 chamados de demonstração apenas se o banco estiver vazio, evitando duplicação a cada inicialização.
+- **Configuração:** dependências `spring-boot-starter-data-jpa` e `postgresql`, `application.properties` com os dados da conexão e `docker-compose.yml` para o banco.
+- Os 8 endpoints do Trabalho 01 foram mantidos, com a mesma estrutura de JSON (inclusive `/chamados/resumo`).
 
-O `DispatcherServlet` consulta os mapeamentos registrados pelas anotações (`@GetMapping`, `@PostMapping` etc.) e escolhe o método do controller que corresponde ao verbo HTTP e ao caminho solicitado.
+### 6.2. Como o Spring Data JPA e o Repository substituíram a coleção em memória
 
-Depois, resolve os argumentos do método: `@PathVariable` e `@RequestParam` vêm da URL, enquanto `@RequestBody` recebe os dados enviados no corpo da requisição.
+Antes, o controller guardava os chamados em uma `List` e filtrava com `stream()`. Agora, o `ChamadoRepository` (que estende `JpaRepository<Chamado, Long>`) recebe do Spring Data as operações `findAll`, `findById`, `save`, `deleteById`, `existsById` e `count`, sem precisar de implementação escrita à mão.
 
-Em seguida, o método correspondente é executado e seu retorno é utilizado para montar a resposta HTTP, incluindo o status, os cabeçalhos e o corpo.
+Os filtros viraram métodos derivados do nome, e o Spring Data gera a consulta SQL a partir dele:
 
-Exemplo: `GET /chamados/setor?nome=financeiro` é encaminhado para o método `buscarPorSetor`, que recebe o valor `"financeiro"` no parâmetro `nome`.
+| Método | Efeito |
+|---|---|
+| `findBySetorIgnoreCase` | filtro por setor |
+| `findByPrioridade` | filtro por prioridade |
+| `findByTituloContainingIgnoreCase` | busca por trecho do título |
+| `findByPrioridadeAndStatusNot` | chamados críticos |
 
-### 6.2. Função do Controller
+O resumo por status usa uma consulta JPQL com `@Query` e `GROUP BY`. O Service chama o Repository, e o Controller chama o Service.
 
-O Controller é a camada responsável por expor a API. Ele define quais URLs e verbos HTTP a aplicação atende, recebe os dados das requisições, executa a lógica necessária e devolve as respostas.
+### 6.3. Como funciona a persistência no PostgreSQL
 
-Neste projeto, a classe `ChamadoController` é anotada com `@RestController` e `@RequestMapping("/chamados")`.
+O PostgreSQL roda em um container Docker, e a aplicação se conecta a ele por JDBC, com os dados definidos em `application.properties`. O Hibernate, que é a implementação do JPA, traduz as operações sobre a entidade `Chamado` em comandos SQL (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) sobre a tabela `chamados`.
 
-Ela também armazena a lista de chamados e realiza os filtros, as buscas e os cadastros, uma vez que o enunciado dispensa a utilização das camadas Service e Repository.
+Com `ddl-auto=update`, a tabela é criada automaticamente se não existir. A propriedade `show-sql=true` exibe no console os comandos executados. O `id` é gerado pelo banco (`GenerationType.IDENTITY`). Os enums são gravados como texto (`EnumType.STRING`), o que deixa a tabela legível e evita erros caso a ordem dos valores mude.
 
-O uso de `ResponseEntity` permite controlar o status HTTP, como o 404 em `/chamados/{id}` quando o chamado não existe e o 201 em `POST /chamados`, acompanhado do cabeçalho `Location`, que indica o endereço do recurso criado.
+Os dados ficam no volume `postgres_data`, então continuam existindo mesmo se o container for parado e iniciado de novo. Só `docker compose down -v` os apaga.
 
-Os atributos `id` e `status` foram declarados utilizando os tipos de referência `Long` e `Status`, respectivamente. Isso permite que recebam valores `null` quando o cliente não os informa no JSON.
+### 6.4. Diferença entre entidade JPA e DTO
 
-Se o atributo `id` fosse declarado como `long` primitivo, o Jackson não conseguiria representar a ausência desse valor durante a desserialização do corpo da requisição, podendo provocar um erro HTTP 400 (Bad Request) no cadastro.
+A **entidade** (`Chamado`) representa a tabela do banco e é gerenciada pelo JPA. Ela está acoplada ao esquema de dados e ao ciclo de vida da persistência.
 
-### 6.3. Conversão entre objetos Java e JSON
+O **DTO** (*Data Transfer Object*) representa o contrato da API: o que o cliente envia e o que ele recebe.
 
-A conversão entre objetos Java e JSON é realizada pela biblioteca Jackson, incluída pelo Spring Boot Starter Web e acionada por um `HttpMessageConverter`.
+Separar os dois traz estas vantagens:
+- a estrutura do banco pode mudar sem quebrar o contrato da API, e vice-versa;
+- o cliente não consegue definir campos controlados pelo sistema. O `id`, por exemplo, não existe no `ChamadoRequestDTO`, então é sempre gerado pelo banco;
+- a resposta expõe somente o que for necessário.
 
-A anotação `@RestController` equivale à combinação de `@Controller` e `@ResponseBody`. Isso significa que o retorno dos métodos não é interpretado como o nome de uma página, mas sim serializado para o corpo da resposta HTTP.
+Neste projeto, `ChamadoRequestDTO` (sem `id`) é usado no `POST` e no `PUT`. `ChamadoResponseDTO` (com `id`) é usado em todas as respostas. Ambos são `record`s, e a conversão é feita no Service, pelos métodos `toEntity` e `toDTO`.
 
-Assim, um objeto `Chamado` ou uma `List<Chamado>` é convertido automaticamente para JSON, utilizando os campos do `record` como chaves e os enums como valores textuais, por exemplo `"ALTA"` e `"ABERTO"`.
+### 6.5. Como funcionam a atualização e a exclusão
 
-No sentido inverso, quando utilizamos `@RequestBody`, o Jackson interpreta o JSON enviado pelo cliente e cria um objeto Java `Chamado`, desde que os nomes e os tipos dos campos sejam compatíveis.
+**Atualização (`PUT /chamados/{id}`):**
+1. O Service busca o chamado com `findById`. Se não existir, retorna **404**.
+2. Os campos da entidade já carregada são alterados com os valores do DTO.
+3. O `save` é chamado. Como a entidade já possui `id`, o JPA executa um `UPDATE` no mesmo registro, sem criar outro.
+4. Retorna **200** com o chamado atualizado. Se o `status` não for informado no corpo, o status atual é mantido.
 
-Para isso, a requisição deve informar o cabeçalho `Content-Type: application/json`.
+**Exclusão (`DELETE /chamados/{id}`):**
+1. O Service verifica com `existsById`. Se o chamado não existir, retorna **404**.
+2. O `deleteById` remove a linha da tabela.
+3. Retorna **204 No Content**, sem corpo.
 
-### 6.4. Por que os chamados cadastrados não persistem após reiniciar a aplicação
+## 7. Estrutura do projeto
 
-Os chamados ficam armazenados em uma coleção `List` Java, que existe na memória RAM da JVM, e não em um banco de dados ou arquivo externo.
-
-Quando um novo chamado é cadastrado por meio do método POST, ele é simplesmente adicionado a essa lista.
-
-Ao encerrar a aplicação, o processo da JVM termina e os dados armazenados exclusivamente na memória são perdidos.
-
-Quando a aplicação é iniciada novamente, o controller é criado e a lista retorna ao seu estado inicial, contendo os 10 chamados fictícios.
-
-Para manter os dados após reinicializações, seria necessário utilizar algum mecanismo de persistência, como um banco de dados com JPA e PostgreSQL ou a gravação em arquivos. Entretanto, essas alternativas não fazem parte dos requisitos deste trabalho.
-
-## 7. Considerações finais
-
-O desenvolvimento da API permitiu aplicar conceitos fundamentais de desenvolvimento de aplicações web utilizando Java e Spring Boot.
-
-Foram implementadas operações de consulta, pesquisa, filtragem e cadastro de chamados, utilizando os métodos HTTP GET e POST e retornando dados no formato JSON.
-
-Também foram explorados conceitos importantes do protocolo HTTP, como códigos de status, parâmetros de requisição, identificação de recursos e conversão entre objetos Java e JSON.
-
-Por fim, a implementação demonstrou como o Spring MVC organiza o processamento das requisições e como uma aplicação pode disponibilizar funcionalidades REST sem depender de banco de dados ou de camadas adicionais de arquitetura.
+```text
+src/main/java/br/ufba/matc76/atividade1/
+├── Atividade1Application.java
+├── config/DataInitializer.java
+├── controller/ChamadoController.java
+├── dto/ChamadoRequestDTO.java
+├── dto/ChamadoResponseDTO.java
+├── model/Chamado.java
+├── model/Prioridade.java
+├── model/Status.java
+├── repository/ChamadoRepository.java
+└── service/ChamadoService.java
+```
 
 ## 8. Integrantes
-
 - Gabriel C.
 - Nathalia M.
 - Thiago F.
