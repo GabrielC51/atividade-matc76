@@ -96,7 +96,88 @@ curl -i http://localhost:8080/chamados
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+[
+  {
+    "id": 1,
+    "titulo": "Impressora quebrada",
+    "solicitante": "João",
+    "setor": "financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 2,
+    "titulo": "Computador não liga",
+    "solicitante": "Maria",
+    "setor": "RH",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 3,
+    "titulo": "Troca de teclado",
+    "solicitante": "Pedro",
+    "setor": "TI",
+    "prioridade": "BAIXA",
+    "status": "RESOLVIDO"
+  },
+  {
+    "id": 4,
+    "titulo": "Sistema lento",
+    "solicitante": "Ana",
+    "setor": "Vendas",
+    "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 5,
+    "titulo": "Sem acesso à internet",
+    "solicitante": "Lucas",
+    "setor": "TI",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 6,
+    "titulo": "Atualização de software",
+    "solicitante": "Carla",
+    "setor": "financeiro",
+    "prioridade": "BAIXA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 7,
+    "titulo": "Impressora atolando papel",
+    "solicitante": "Rafael",
+    "setor": "RH",
+    "prioridade": "MEDIA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 8,
+    "titulo": "Monitor piscando",
+    "solicitante": "Bianca",
+    "setor": "Vendas",
+    "prioridade": "ALTA",
+    "status": "RESOLVIDO"
+  },
+  {
+    "id": 9,
+    "titulo": "Email não sincroniza",
+    "solicitante": "Thiago",
+    "setor": "TI",
+    "prioridade": "MEDIA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 10,
+    "titulo": "Solicitação de novo mouse",
+    "solicitante": "Julia",
+    "setor": "financeiro",
+    "prioridade": "BAIXA",
+    "status": "RESOLVIDO"
+  }
+]
 ```
 
 **Explicação:** retorna todos os chamados armazenados no PostgreSQL, incluindo os 10 cadastrados na inicialização.
@@ -111,7 +192,14 @@ curl -i http://localhost:8080/chamados/1
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+{
+  "id": 1,
+  "titulo": "Impressora quebrada",
+  "solicitante": "João",
+  "setor": "financeiro",
+  "prioridade": "ALTA",
+  "status": "ABERTO"
+}
 ```
 
 **Explicação:** o Repository busca o chamado pela chave primária (`findById`).
@@ -126,7 +214,12 @@ curl -i http://localhost:8080/chamados/999
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+{
+  "timestamp": "2026-12-15T02:10:02.392Z",
+  "status": 404,
+  "error": "Not Found",
+  "path": "/chamados/999"
+}
 ```
 
 **Explicação:** como o ID não existe, o Service lança `ResponseStatusException` com status 404.
@@ -141,7 +234,32 @@ curl -i "http://localhost:8080/chamados/setor?nome=financeiro"
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+[
+  {
+    "id": 1,
+    "titulo": "Impressora quebrada",
+    "solicitante": "João",
+    "setor": "financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 6,
+    "titulo": "Atualização de software",
+    "solicitante": "Carla",
+    "setor": "financeiro",
+    "prioridade": "BAIXA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 10,
+    "titulo": "Solicitação de novo mouse",
+    "solicitante": "Julia",
+    "setor": "financeiro",
+    "prioridade": "BAIXA",
+    "status": "RESOLVIDO"
+  }
+]
 ```
 
 **Explicação:** usa `findBySetorIgnoreCase`; por isso `financeiro` encontra o setor mesmo que esteja gravado com outra capitalização.
@@ -156,7 +274,40 @@ curl -i "http://localhost:8080/chamados/prioridade?nivel=alta"
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+[
+  {
+    "id": 1,
+    "titulo": "Impressora quebrada",
+    "solicitante": "João",
+    "setor": "financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 2,
+    "titulo": "Computador não liga",
+    "solicitante": "Maria",
+    "setor": "RH",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 5,
+    "titulo": "Sem acesso à internet",
+    "solicitante": "Lucas",
+    "setor": "TI",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 8,
+    "titulo": "Monitor piscando",
+    "solicitante": "Bianca",
+    "setor": "Vendas",
+    "prioridade": "ALTA",
+    "status": "RESOLVIDO"
+  }
+]
 ```
 
 **Explicação:** o texto recebido é convertido para o enum `Prioridade` e consultado com `findByPrioridade`.
@@ -171,7 +322,24 @@ curl -i "http://localhost:8080/chamados/busca?texto=impressora"
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+[
+  {
+    "id": 1,
+    "titulo": "Impressora quebrada",
+    "solicitante": "João",
+    "setor": "financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 7,
+    "titulo": "Impressora atolando papel",
+    "solicitante": "Rafael",
+    "setor": "RH",
+    "prioridade": "MEDIA",
+    "status": "ABERTO"
+  }
+]
 ```
 
 **Explicação:** usa `findByTituloContainingIgnoreCase`, que gera um `LIKE` sem diferenciar maiúsculas de minúsculas.
@@ -186,7 +354,32 @@ curl -i http://localhost:8080/chamados/criticos
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+[
+  {
+    "id": 1,
+    "titulo": "Impressora quebrada",
+    "solicitante": "João",
+    "setor": "financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 2,
+    "titulo": "Computador não liga",
+    "solicitante": "Maria",
+    "setor": "RH",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 5,
+    "titulo": "Sem acesso à internet",
+    "solicitante": "Lucas",
+    "setor": "TI",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  }
+]
 ```
 
 **Explicação:** retorna chamados de prioridade `ALTA` cujo status é diferente de `RESOLVIDO` (`findByPrioridadeAndStatusNot`).
@@ -201,7 +394,12 @@ curl -i http://localhost:8080/chamados/resumo
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL (abertos, emAndamento, resolvidos, total)
+{
+  "abertos": 5,
+  "emAndamento": 2,
+  "resolvidos": 3,
+  "total": 10
+}
 ```
 
 **Explicação:** o Repository agrupa os chamados por status com uma consulta JPQL (`GROUP BY`), e o Service monta o JSON com as quatro chaves do Trabalho 01.
@@ -218,7 +416,14 @@ curl -i -X POST http://localhost:8080/chamados \
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL (anote o id gerado)
+{
+  "id": 11,
+  "titulo": "Impressora do RH travando",
+  "solicitante": "Maria Silva",
+  "setor": "RH",
+  "prioridade": "MEDIA",
+  "status": "ABERTO"
+}
 ```
 
 **Explicação:** o `ChamadoRequestDTO` é convertido em entidade e salvo; o `id` é gerado pelo banco. Sem `status` informado, o chamado nasce `ABERTO`.
@@ -237,7 +442,14 @@ curl -i -X PUT http://localhost:8080/chamados/11 \
 
 **Resposta:**
 ```json
-// COLAR AQUI A RESPOSTA REAL
+{
+  "id": 11,
+  "titulo": "Impressora do RH travando",
+  "solicitante": "Maria Silva",
+  "setor": "RH",
+  "prioridade": "ALTA",
+  "status": "EM_ANDAMENTO"
+}
 ```
 
 **Explicação:** o chamado existente é carregado, seus campos são alterados e ele é salvo. O `id` permanece o mesmo, e nenhum registro novo é criado.
@@ -251,6 +463,16 @@ curl -i -X PUT http://localhost:8080/chamados/999 \
 ```
 
 **Código HTTP:** `404 Not Found`
+
+**Resposta:**
+```json
+{
+  "timestamp": "2026-12-15T02:10:03.573Z",
+  "status": 404,
+  "error": "Not Found",
+  "path": "/chamados/999"
+}
+```
 
 **Explicação:** não existe chamado com esse ID, então nada é criado ou alterado.
 
@@ -272,6 +494,16 @@ curl -i http://localhost:8080/chamados/11
 
 **Código HTTP:** `404 Not Found`
 
+**Resposta:**
+```json
+{
+  "timestamp": "2026-12-15T02:10:03.810Z",
+  "status": 404,
+  "error": "Not Found",
+  "path": "/chamados/11"
+}
+```
+
 **Explicação:** confirma que o chamado foi realmente removido do banco.
 
 ### 5.14. DELETE /chamados/999 — Excluir ID inexistente
@@ -281,6 +513,16 @@ curl -i -X DELETE http://localhost:8080/chamados/999
 ```
 
 **Código HTTP:** `404 Not Found`
+
+**Resposta:**
+```json
+{
+  "timestamp": "2026-12-15T02:10:03.975Z",
+  "status": 404,
+  "error": "Not Found",
+  "path": "/chamados/999"
+}
+```
 
 ### 5.15. Prova de persistência após reiniciar a aplicação
 
@@ -292,7 +534,14 @@ curl -i -X DELETE http://localhost:8080/chamados/999
    ```
    **Resposta:**
    ```json
-   // COLAR AQUI A RESPOSTA REAL
+   {
+     "id": 12,
+     "titulo": "Teste de persistência",
+     "solicitante": "Equipe",
+     "setor": "TI",
+     "prioridade": "BAIXA",
+     "status": "ABERTO"
+   }
    ```
 2. Pare a aplicação (`Ctrl+C`) e inicie novamente com `./mvnw spring-boot:run`. No log, deve aparecer `Banco já existente!`.
 3. Consulte o chamado:
@@ -303,10 +552,68 @@ curl -i -X DELETE http://localhost:8080/chamados/999
 
    **Resposta:**
    ```json
-   // COLAR AQUI A RESPOSTA REAL
+   {
+     "id": 12,
+     "titulo": "Teste de persistência",
+     "solicitante": "Equipe",
+     "setor": "TI",
+     "prioridade": "BAIXA",
+     "status": "ABERTO"
+   }
    ```
 
 **Explicação:** o chamado continua disponível após a reinicialização porque está gravado no PostgreSQL, que roda em um processo separado da aplicação e guarda seus dados no volume `postgres_data`. A lista em memória do Trabalho 01 desaparecia com a JVM.
+
+### 5.16. Validação — campos obrigatórios ausentes
+
+```bash
+curl -i -X POST http://localhost:8080/chamados \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+**Código HTTP:** `400 Bad Request`
+
+**Resposta:**
+```json
+{
+  "timestamp": "2026-12-15T02:10:04.153Z",
+  "status": 400,
+  "error": "Bad Request",
+  "path": "/chamados"
+}
+```
+
+```bash
+curl -i -X PUT http://localhost:8080/chamados/2 \
+  -H "Content-Type: application/json" \
+  -d '{"status":"RESOLVIDO"}'
+```
+
+**Código HTTP:** `400 Bad Request`
+
+**Resposta:**
+```json
+{
+  "timestamp": "2026-12-15T02:10:04.250Z",
+  "status": 400,
+  "error": "Bad Request",
+  "path": "/chamados/2"
+}
+```
+
+**Explicação:** `titulo`, `solicitante`, `setor` e `prioridade` são obrigatórios. Nada é gravado: o chamado 2 continua com os mesmos dados:
+
+```json
+{
+  "id": 2,
+  "titulo": "Computador não liga",
+  "solicitante": "Maria",
+  "setor": "RH",
+  "prioridade": "ALTA",
+  "status": "ABERTO"
+}
+```
 
 ## 6. Análise técnica
 
