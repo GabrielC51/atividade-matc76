@@ -74,11 +74,13 @@ Tabela `chamados`, gerada automaticamente pelo Hibernate (`spring.jpa.hibernate.
 | GET | `/chamados/busca?texto=impressora` | Busca pelo título | 200 | — |
 | GET | `/chamados/criticos` | Prioridade ALTA e não resolvidos | 200 | — |
 | GET | `/chamados/resumo` | Quantidades por status | 200 | — |
-| POST | `/chamados` | Cadastra um chamado | 201 | — |
-| PUT | `/chamados/{id}` | Atualiza um chamado | 200 | 404 |
+| POST | `/chamados` | Cadastra um chamado | 201 | 400 (campos inválidos) |
+| PUT | `/chamados/{id}` | Atualiza um chamado | 200 | 400 (campos inválidos), 404 |
 | DELETE | `/chamados/{id}` | Exclui um chamado | 204 | 404 |
 
 Os filtros de setor, prioridade e título ignoram diferença entre maiúsculas e minúsculas.
+
+No `POST` e no `PUT`, `titulo`, `solicitante`, `setor` e `prioridade` são obrigatórios. Se algum faltar (ou vier em branco), a API retorna `400 Bad Request` e nada é gravado. O `status` é opcional. O `PUT` substitui os dados do chamado, então todos os campos obrigatórios devem ser enviados.
 
 ## 5. Testes e evidências
 
@@ -315,6 +317,7 @@ curl -i -X DELETE http://localhost:8080/chamados/999
 - **Repository:** foi criada a interface `ChamadoRepository`, que estende `JpaRepository`.
 - **Camada Service:** `ChamadoService` concentra as regras e a conversão entre entidade e DTO. O Controller apenas recebe as requisições e devolve as respostas.
 - **DTOs:** `ChamadoRequestDTO` (entrada) e `ChamadoResponseDTO` (saída).
+- **Validação:** o `ChamadoRequestDTO` usa Bean Validation (`@NotBlank`, `@NotNull`) e o Controller usa `@Valid`.
 - **Novos endpoints:** `PUT /chamados/{id}` e `DELETE /chamados/{id}`.
 - **Dados iniciais:** o `DataInitializer` insere os 10 chamados de demonstração apenas se o banco estiver vazio, evitando duplicação a cada inicialização.
 - **Configuração:** dependências `spring-boot-starter-data-jpa` e `postgresql`, `application.properties` com os dados da conexão e `docker-compose.yml` para o banco.

@@ -4,6 +4,7 @@ import br.ufba.matc76.atividade1.dto.ChamadoRequestDTO;
 import br.ufba.matc76.atividade1.dto.ChamadoResponseDTO;
 import br.ufba.matc76.atividade1.service.ChamadoService;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,13 +56,13 @@ public class ChamadoController {
     }
 
     @PostMapping
-    public ResponseEntity<ChamadoResponseDTO> criar(@RequestBody ChamadoRequestDTO dto){
+    public ResponseEntity<ChamadoResponseDTO> criar(@Valid @RequestBody ChamadoRequestDTO dto){
         ChamadoResponseDTO novoChamado = service.criar(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(novoChamado);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ChamadoResponseDTO> atualizar(@PathVariable Long id, @RequestBody ChamadoRequestDTO dto){
+    public ResponseEntity<ChamadoResponseDTO> atualizar(@PathVariable Long id, @Valid @RequestBody ChamadoRequestDTO dto){
         return ResponseEntity.ok(service.atualizar(id, dto));
     }
 
